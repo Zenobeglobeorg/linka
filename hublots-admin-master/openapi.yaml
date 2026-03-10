@@ -1,0 +1,4080 @@
+openapi: 3.0.0
+paths:
+  /api:
+    get:
+      operationId: AppController_getHello
+      parameters: []
+      responses:
+        '200':
+          description: ''
+      tags:
+        - Hublot
+  /api/files/upload:
+    post:
+      operationId: FilesController_uploadFile
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Binary files to upload
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: string
+      tags:
+        - Files
+      security:
+        - bearer: []
+  /api/files/bulk-upload:
+    post:
+      operationId: FilesController_uploadFiles
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: Array of binary files to upload
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          type: string
+      tags:
+        - Files
+      security:
+        - bearer: []
+  /api/kyc/submit:
+    post:
+      operationId: KYCController_sumbitKYC
+      summary: Submit customer KYC.
+      description: Can only be done by the authorized user himself
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                kycFiles:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                  description: Binary files to upload
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/KYCEntity'
+      tags:
+        - KYC
+      security:
+        - bearer: []
+  /api/kyc/{id}/status:
+    patch:
+      operationId: KYCController_updateKYCStatus
+      summary: Update kyc submission status to validated or rejected
+      description: Requires authorized user to have a `admin` or `customer service` access
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyKYCDto'
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - KYC
+      security:
+        - bearer: []
+  /api/kyc:
+    get:
+      operationId: KYCController_findKYCs
+      summary: Fetch submitted KYCs
+      description: Requires authorized user to have a `admin` or `customer service` access
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: status
+          required: false
+          in: query
+          schema:
+            enum:
+              - not_submitted
+              - submitted
+              - validated
+              - rejected
+            type: string
+        - name: userId
+          required: false
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KYCEntity'
+      tags:
+        - KYC
+      security:
+        - bearer: []
+  /api/auth/login:
+    post:
+      operationId: AuthController_signIn
+      summary: >-
+        Sign in. A successfully sign in will send a OTP to user phone number if
+        not verified yet
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInDto'
+      responses:
+        '201':
+          description: User Successfully signed in
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponseDto'
+      tags:
+        - Auth
+  /api/auth/google-login:
+    post:
+      operationId: AuthController_googleSignIn
+      summary: >-
+        Sign up a new user. A successfully sign up will send a OTP to the phone
+        number provided in the registration payload
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GoogleSignInDto'
+      responses:
+        '201':
+          description: Successful user registration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponseDto'
+      tags:
+        - Auth
+  /api/auth/register:
+    post:
+      operationId: AuthController_register
+      summary: >-
+        Sign up a new user. A successfully sign up will send a OTP to the phone
+        number provided in the registration payload
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateUserDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/SignUpResponseDto'
+      tags:
+        - Auth
+  /api/auth/refresh-token:
+    post:
+      operationId: AuthController_requestAccessToken
+      summary: Request for new access token.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshTokenDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthTokensDto'
+      tags:
+        - Auth
+  /api/auth/resend-code:
+    post:
+      operationId: AuthController_sendOTP
+      summary: Send one time password. Use endpoint to resend OTP if required
+      description: >-
+        Use endpoint to resend OTP if required. This endpoint can also be used
+        to send reset-password otp
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendOTPDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Auth
+  /api/auth/verify-phone-number:
+    post:
+      operationId: AuthController_verifyOTP
+      summary: Verify one time password sent to user on sign up/in
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOTPDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Auth
+  /api/auth/new-password:
+    post:
+      operationId: AuthController_setNewPassword
+      summary: Update user password.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordPayloadDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Auth
+  /api/auth/sign-out:
+    delete:
+      operationId: AuthController_signOut
+      summary: Sign out.
+      parameters: []
+      responses:
+        '200':
+          description: Logout successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Auth
+      security:
+        - bearer: []
+  /api/otp/send:
+    post:
+      operationId: OTPController_sendOTP
+      summary: Send one time password to any phone number, provided the user in login
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendOTPDto'
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - OTP
+      security:
+        - bearer: []
+  /api/users:
+    get:
+      operationId: UsersController_findAll
+      summary: Fetch all users.
+      description: >-
+        Requires authorized user to have an `admin` or `support` (customer
+        support) access
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+  /api/users/profile:
+    get:
+      operationId: UsersController_getProfile
+      summary: Fetch authorized user profile
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+    put:
+      operationId: UsersController_updateProfile
+      summary: Update authorized user profile.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+  /api/users/{id}:
+    get:
+      operationId: UsersController_findOne
+      summary: Fetch user details.
+      description: >-
+        Requires authorized user to have an `admin` or `support` (customer
+        support) access
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+    put:
+      operationId: UsersController_update
+      summary: Update user information.
+      description: >-
+        Requires authorized user to have an `admin` or `support` (customer
+        support) access
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdateUserDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+    delete:
+      operationId: UsersController_delete
+      summary: Delete a user.
+      description: Requires authorized user to have a `admin` access
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: User successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Users
+      security:
+        - bearer: []
+  /api/users/new:
+    post:
+      operationId: UsersController_createUser
+      summary: Create a new user.
+      description: >-
+        Requires authorized user to have an `admin` or `support` (customer
+        support) access
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateAccountDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/UserEntity'
+      tags:
+        - Users
+      security:
+        - bearer: []
+  /api/chats:
+    get:
+      operationId: MessagesController_getConversations
+      summary: Fetch user chats
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ChatEntity'
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/chats/messages/new:
+    post:
+      operationId: MessagesController_sendMessage
+      summary: Message another user of platform.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateMessageDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/MessageEntity'
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/chats/messages:
+    get:
+      operationId: MessagesController_getMessages
+      summary: Fetch messages sent or received from interlocutors
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: interlocutors
+          required: true
+          in: query
+          description: Should not provide more than 02 interlocutors
+          schema:
+            type: array
+            items:
+              type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/MessageEntity'
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/chats/messages/{id}:
+    get:
+      operationId: MessagesController_getMessageDetails
+      summary: Fetch message details.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/MessageDetailsDto'
+      tags:
+        - Chats
+      security:
+        - bearer: []
+    put:
+      operationId: MessagesController_updateMessage
+      summary: Fetch message details.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UpdateMessageDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/MessageEntity'
+      tags:
+        - Chats
+      security:
+        - bearer: []
+    delete:
+      operationId: MessagesController_deleteMessage
+      summary: Delete a sent message.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/chats/messages/{id}/read:
+    patch:
+      operationId: MessagesController_updateMessageStatus
+      summary: Mark a message as read or delivered.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/chats/messages/{id}/delivered:
+    patch:
+      operationId: MessagesController_updateMessageStatus
+      summary: Mark a message as read or delivered.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+      tags:
+        - Chats
+      security:
+        - bearer: []
+  /api/services:
+    get:
+      operationId: ServicesController_findAll
+      summary: Fetch all services.
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: longitude
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: latitude
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: placeName
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: maxDistance
+          required: false
+          in: query
+          description: Most distant point from location in meters
+          schema:
+            default: 10000
+            type: number
+        - name: createdBy
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: provider
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: category
+          required: false
+          in: query
+          description: Service category
+          schema:
+            enum:
+              - school_support
+              - renovation
+              - develivery
+              - relocation
+              - cleaning
+              - health
+              - salon_spa
+              - technician
+              - restauration
+              - information_technologies
+            type: string
+        - name: keywords
+          required: false
+          in: query
+          description: Search string
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ServiceEntity'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/providers:
+    get:
+      operationId: ServicesController_findProviders
+      summary: Fetch all service providers.
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: longitude
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: latitude
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: placeName
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: maxDistance
+          required: false
+          in: query
+          description: Most distant point from location in meters
+          schema:
+            default: 10000
+            type: number
+        - name: createdBy
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: provider
+          required: false
+          in: query
+          schema:
+            type: string
+        - name: category
+          required: false
+          in: query
+          description: Service category
+          schema:
+            enum:
+              - school_support
+              - renovation
+              - develivery
+              - relocation
+              - cleaning
+              - health
+              - salon_spa
+              - technician
+              - restauration
+              - information_technologies
+            type: string
+        - name: keywords
+          required: false
+          in: query
+          description: Search string
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ProviderEntity'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/new:
+    post:
+      operationId: ServicesController_create
+      summary: Create new service.
+      description: >-
+        Requires authorized user to have a `provider` or `support` (customer
+        support) access
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateServiceDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ServiceEntity'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/{id}:
+    get:
+      operationId: ServicesController_findOne
+      summary: Fetch service details.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ServiceDetailsDto'
+      tags:
+        - Services
+      security:
+        - bearer: []
+    put:
+      operationId: ServicesController_update
+      summary: Update service.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the service
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateServiceDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ServiceDetailsDto'
+      tags:
+        - Services
+      security:
+        - bearer: []
+    delete:
+      operationId: ServicesController_delete
+      summary: Delete a service.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the service
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Service successfully deleted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/{id}/offers:
+    get:
+      operationId: ServicesController_findOffers
+      summary: Fetch service offers.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OfferEntity'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/{id}/images:
+    post:
+      operationId: ServicesController_uploadImages
+      summary: Upload service images.
+      description: >-
+        Requires authorized user to have a `provider` or `support` (customer
+        support) role
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                images:
+                  type: array
+                  format: binary
+                  description: Array of service images binary files
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/ServiceEntity'
+      tags:
+        - Services
+      security:
+        - bearer: []
+  /api/services/offers/{id}:
+    get:
+      operationId: OffersController_finOne
+      summary: Fetch service offer.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/OfferDetailsDto'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+    put:
+      operationId: OffersController_updateOffer
+      summary: Update service offer.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the offer
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateOfferDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/OfferEntity'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+    delete:
+      operationId: OffersController_deleteOffer
+      summary: Delete service offer.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the offer
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+  /api/services/offers/{id}/items:
+    get:
+      operationId: OffersController_finItems
+      summary: Fetch service offer items.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OfferItemEntity'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+    post:
+      operationId: OffersController_addItems
+      summary: Add new offer items.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the offer
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OfferItemEntity'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+    delete:
+      operationId: OffersController_removeOfferItems
+      summary: Delete offer items.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the offer
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                type: string
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+  /api/services/offers/new:
+    post:
+      operationId: OffersController_createOffer
+      summary: Create service offer.
+      description: >-
+        Requires authorized user to have a `provider` or `support` role access.
+        Customer support must be the creator of the offer
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOfferDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/OfferEntity'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+  /api/services/offers/bulk-insert:
+    post:
+      operationId: OffersController_createManyOffers
+      summary: Create multiple service offers.
+      description: >-
+        Requires authorized user to have a `support` role access. Customer
+        support must be the creator of the offer
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CreateOfferDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/OfferEntity'
+      tags:
+        - Service Offers
+      security:
+        - bearer: []
+  /api/places/search:
+    get:
+      operationId: PlacesController_findPlaces
+      summary: Search for a place.
+      description: Use this for autocomplete text fields by polling every 03 to 05 seconds
+      parameters:
+        - name: keywords
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/CreatePlaceDto'
+      tags:
+        - Places
+      security:
+        - bearer: []
+  /api/payments:
+    get:
+      operationId: PaymentsController_findPayments
+      summary: Fecth payment done on the platform.
+      description: >-
+        Requires access token owner to have an `admin` or `support` (customer
+        support) role
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/PaymentEntity'
+      tags:
+        - Payments
+      security:
+        - bearer: []
+  /api/payments/{id}:
+    get:
+      operationId: PaymentsController_findPayment
+      summary: Fetch real-time payment data.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/PaymentEntity'
+      tags:
+        - Payments
+      security:
+        - bearer: []
+  /api/blots:
+    get:
+      operationId: BlotsController_finAll
+      summary: >-
+        Fetch all blots where the owner of the access token is either a consumer
+        or a provider
+      description: Use Query params to override the default behavior
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: provider
+          required: false
+          in: query
+          description: The service provider who created the blot
+          schema:
+            type: string
+        - name: consumer
+          required: false
+          in: query
+          description: The customer for whom the blot was created
+          schema:
+            type: string
+        - name: status
+          required: false
+          in: query
+          schema:
+            default: created
+            enum:
+              - created
+              - accepted
+              - got_in_touch
+              - started_work
+              - finalized
+              - cancelled
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/{id}:
+    get:
+      operationId: BlotsController_findOne
+      summary: Fetch blot details.
+      description: Requires authorized user to have a `client` or `provider` role access.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotDetailsDto'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+    put:
+      operationId: BlotsController_update
+      summary: Update blot.
+      description: Requires access token owner to have a `provider` role
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBlotDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+    delete:
+      operationId: BlotsController_delete
+      summary: Cancel a blot offer.
+      description: |-
+        Blot with `started_work` or `finalized` status cannot be cancelled. 
+            Requires access token owner to have a `client` or `provider` role and be the consumer/provider of the blot
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/new:
+    post:
+      operationId: BlotsController_create
+      summary: Create new blot.
+      description: Requires access token owner to have a `provider` role
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBlotDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/{id}/status:
+    put:
+      operationId: BlotsController_updateStatus
+      summary: Update blot status.
+      description: Authorized user must be the consumer of the blot
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateBlotStatusDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/{id}/accept-offer:
+    put:
+      operationId: BlotsController_acceptOffer
+      summary: Accpet blot offer.
+      description: >-
+        Requires access token owner to have a `client` role and be the consumer
+        of the blot
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectChargePaymentDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/{id}/finalize:
+    put:
+      operationId: BlotsController_finalizeBlot
+      summary: Finilize a blot marking it as successfully completed.
+      description: >-
+        Requires access token owner to have a `client` role and be the consumer
+        of the blot
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+        - name: otpCode
+          required: true
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/blots/{id}/options:
+    post:
+      operationId: BlotsController_updateOptions
+      summary: Add personnalized options to blot.
+      description: Requires authorized user to have a `provider` role
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/CreateBlotOptionDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+    delete:
+      operationId: BlotsController_deleteOptions
+      summary: Delete a list of options from blot.
+      description: Requires authorized user to have a `provider` role
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/BlotEntity'
+      tags:
+        - Blots
+      security:
+        - bearer: []
+  /api/subscriptions:
+    get:
+      operationId: SubscriptionsController_findAll
+      summary: Fetch all subscriptions.
+      description: Requires authorized user to have an `admin` role access.
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SubscriptionEntity'
+      tags:
+        - Subscriptions
+  /api/subscriptions/{id}:
+    get:
+      operationId: SubscriptionsController_findOne
+      summary: Fetch provider subscription.
+      description: Requires authorized user to have an `provider` role access.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/SubscriptionEntity'
+      tags:
+        - Subscriptions
+  /api/subscriptions/{id}/subscribe:
+    post:
+      operationId: SubscriptionsController_subscribe
+      summary: Subscribe to subscription plan.
+      description: Requires authorized user to have a `provider` role access.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DirectChargePaymentDto'
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Subscriptions
+  /api/subscriptions/plans:
+    get:
+      operationId: SubscriptionsController_findPlans
+      summary: Fetch subscription plans.
+      parameters: []
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/SubscriptionEntity'
+      tags:
+        - Subscriptions
+  /api/subscriptions/plans/new:
+    post:
+      operationId: SubscriptionsController_createPlan
+      summary: Create subscription plan.
+      description: Requires authorized user to have an `admin` role access.
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubscriptionPlanDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/SubscriptionPlanEntity'
+      tags:
+        - Subscriptions
+  /api/subscriptions/plans/{id}:
+    put:
+      operationId: SubscriptionsController_updatePlan
+      summary: Update subscription plan.
+      description: Requires authorized user to have an `admin` role access.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateSubscriptionPlanDto'
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/SubscriptionPlanEntity'
+      tags:
+        - Subscriptions
+    get:
+      operationId: SubscriptionsController_findPlan
+      summary: Fetch subscription plan details.
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/SubscriptionPlanEntity'
+      tags:
+        - Subscriptions
+  /api/announcements:
+    get:
+      operationId: AnnouncementsController_findAll
+      parameters:
+        - name: perpage
+          required: false
+          in: query
+          schema:
+            type: number
+        - name: page
+          required: false
+          in: query
+          schema:
+            type: number
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedResponseDataDto'
+                  - properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AnnouncementEntity'
+      tags:
+        - Announcements
+  /api/announcements/{id}:
+    get:
+      operationId: AnnouncementsController_finOne
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '200':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/AnnouncementDetailsDto'
+      tags:
+        - Announcements
+    put:
+      operationId: AnnouncementsController_update
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnnouncementDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/AnnouncementEntity'
+      tags:
+        - Announcements
+    delete:
+      operationId: AnnouncementsController_delete
+      parameters:
+        - name: id
+          required: true
+          in: path
+          schema:
+            type: string
+      responses:
+        '204':
+          description: ''
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponseMetadataDto'
+      tags:
+        - Announcements
+  /api/announcements/new:
+    post:
+      operationId: AnnouncementsController_create
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnnouncementDto'
+      responses:
+        '201':
+          description: ''
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ResponseDataDto'
+                  - properties:
+                      data:
+                        $ref: '#/components/schemas/AnnouncementEntity'
+      tags:
+        - Announcements
+info:
+  title: Hublot
+  description: |-
+    Hublot for connecting service providers and customers. 
+          The general idea of the project is to design software program connecting service providers and customers
+  version: '1.0'
+  contact: {}
+tags: []
+servers: []
+components:
+  securitySchemes:
+    bearer:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    ResponseDataDto:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: number
+          enum:
+            - 100
+            - 101
+            - 102
+            - 103
+            - 200
+            - 201
+            - 202
+            - 203
+            - 204
+            - 205
+            - 206
+            - 300
+            - 301
+            - 302
+            - 303
+            - 304
+            - 307
+            - 308
+            - 400
+            - 401
+            - 402
+            - 403
+            - 404
+            - 405
+            - 406
+            - 407
+            - 408
+            - 409
+            - 410
+            - 411
+            - 412
+            - 413
+            - 414
+            - 415
+            - 416
+            - 417
+            - 418
+            - 421
+            - 422
+            - 424
+            - 428
+            - 429
+            - 500
+            - 501
+            - 502
+            - 503
+            - 504
+            - 505
+      required:
+        - message
+        - status
+    KYCEntity:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+          description: Kyc label can be the user names
+        imageRefs:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum:
+            - not_submitted
+            - submitted
+            - validated
+            - rejected
+          default: submitted
+        message:
+          type: string
+        user:
+          type: string
+          description: KYCd user ID
+        createdAt:
+          format: date-time
+          type: string
+      required:
+        - id
+        - label
+        - imageRefs
+        - status
+        - message
+        - user
+        - createdAt
+    VerifyKYCDto:
+      type: object
+      properties:
+        status:
+          type: string
+          description: KYC validation status, can either reject or validate
+          enum:
+            - validated
+            - rejected
+        message:
+          type: string
+      required:
+        - status
+    ResponseMetadataDto:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: number
+          enum:
+            - 100
+            - 101
+            - 102
+            - 103
+            - 200
+            - 201
+            - 202
+            - 203
+            - 204
+            - 205
+            - 206
+            - 300
+            - 301
+            - 302
+            - 303
+            - 304
+            - 307
+            - 308
+            - 400
+            - 401
+            - 402
+            - 403
+            - 404
+            - 405
+            - 406
+            - 407
+            - 408
+            - 409
+            - 410
+            - 411
+            - 412
+            - 413
+            - 414
+            - 415
+            - 416
+            - 417
+            - 418
+            - 421
+            - 422
+            - 424
+            - 428
+            - 429
+            - 500
+            - 501
+            - 502
+            - 503
+            - 504
+            - 505
+      required:
+        - message
+        - status
+    PaginatedResponseDataDto:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: number
+          enum:
+            - 100
+            - 101
+            - 102
+            - 103
+            - 200
+            - 201
+            - 202
+            - 203
+            - 204
+            - 205
+            - 206
+            - 300
+            - 301
+            - 302
+            - 303
+            - 304
+            - 307
+            - 308
+            - 400
+            - 401
+            - 402
+            - 403
+            - 404
+            - 405
+            - 406
+            - 407
+            - 408
+            - 409
+            - 410
+            - 411
+            - 412
+            - 413
+            - 414
+            - 415
+            - 416
+            - 417
+            - 418
+            - 421
+            - 422
+            - 424
+            - 428
+            - 429
+            - 500
+            - 501
+            - 502
+            - 503
+            - 504
+            - 505
+        perpage:
+          type: number
+        page:
+          type: number
+      required:
+        - message
+        - status
+        - perpage
+        - page
+    SignInDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Email utilisé pour créer le compte
+        password:
+          type: string
+          description: Password used to create account
+      required:
+        - email
+        - password
+    SignInResponseDto:
+      type: object
+      properties:
+        message:
+          type: string
+        status:
+          type: number
+          enum:
+            - 100
+            - 101
+            - 102
+            - 103
+            - 200
+            - 201
+            - 202
+            - 203
+            - 204
+            - 205
+            - 206
+            - 300
+            - 301
+            - 302
+            - 303
+            - 304
+            - 307
+            - 308
+            - 400
+            - 401
+            - 402
+            - 403
+            - 404
+            - 405
+            - 406
+            - 407
+            - 408
+            - 409
+            - 410
+            - 411
+            - 412
+            - 413
+            - 414
+            - 415
+            - 416
+            - 417
+            - 418
+            - 421
+            - 422
+            - 424
+            - 428
+            - 429
+            - 500
+            - 501
+            - 502
+            - 503
+            - 504
+            - 505
+        accessToken:
+          type: string
+          description: Access token live is 24h
+        refreshToken:
+          type: string
+          description: >-
+            Use refresh token to request of new access token. Refresh token live
+            is 7d
+      required:
+        - message
+        - status
+        - accessToken
+        - refreshToken
+    GoogleSignInDto:
+      type: object
+      properties:
+        idToken:
+          type: string
+          description: Id token
+        socialMode:
+          type: string
+          description: Network used for connection
+      required:
+        - idToken
+        - socialMode
+    SignUpResponseDto:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        password:
+          type: string
+          example: Hublot@##*(373#@
+          description: The name is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+        id:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+          description: Timestamp of last update
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+          description: Timestamp of deletion
+        roles:
+          type: array
+          example:
+            - CLIENT
+            - PROVIDER
+          description: >-
+            The roles property is an array of Roles for the user. Required to
+            create a new account.
+          items:
+            type: string
+            enum:
+              - client
+              - provider
+              - partner
+              - support
+              - admin
+        kycStatus:
+          type: string
+          enum:
+            - not_submitted
+            - submitted
+            - validated
+            - rejected
+        isOnline:
+          type: boolean
+          default: true
+        isActive:
+          type: boolean
+          default: true
+        isOTPVerified:
+          type: boolean
+          default: false
+        profileRef:
+          type: string
+        accessToken:
+          type: string
+          description: Access token live is 24h
+        refreshToken:
+          type: string
+          description: >-
+            Use refresh token to request of new access token. Refresh token live
+            is 7d
+      required:
+        - fullname
+        - email
+        - gender
+        - phoneNumber
+        - locale
+        - address
+        - password
+        - id
+        - updatedAt
+        - createdAt
+        - deletedAt
+        - roles
+        - kycStatus
+        - isOnline
+        - isActive
+        - isOTPVerified
+        - profileRef
+        - accessToken
+        - refreshToken
+    CreateUserDto:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        password:
+          type: string
+          example: Hublot@##*(373#@
+          description: The name is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+      required:
+        - fullname
+        - email
+        - gender
+        - phoneNumber
+        - locale
+        - address
+        - password
+    RefreshTokenDto:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          description: >-
+            Use refresh token to request of new access token. Refresh token live
+            is 7d
+      required:
+        - refreshToken
+    AuthTokensDto:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Access token live is 24h
+        refreshToken:
+          type: string
+          description: >-
+            Use refresh token to request of new access token. Refresh token live
+            is 7d
+      required:
+        - accessToken
+        - refreshToken
+    SendOTPDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: WhatsApp phone number
+        reason:
+          type: string
+          default: phone_verification
+          enum:
+            - phone_verification
+            - funds_transfer
+            - password_reset
+          description: Reason for requesting code.
+      required:
+        - phoneNumber
+        - reason
+    VerifyOTPDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: WhatsApp phone number
+        reason:
+          type: string
+          default: phone_verification
+          enum:
+            - phone_verification
+            - funds_transfer
+            - password_reset
+          description: Reason for requesting code.
+        otpCode:
+          type: string
+      required:
+        - phoneNumber
+        - reason
+        - otpCode
+    PasswordPayloadDto:
+      type: object
+      properties:
+        phoneNumber:
+          type: string
+          description: WhatsApp phone number
+        otpCode:
+          type: string
+        newPassword:
+          type: string
+      required:
+        - phoneNumber
+        - otpCode
+        - newPassword
+    UserEntity:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        password:
+          type: string
+          example: Hublot@##*(373#@
+          description: The name is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+        id:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+          description: Timestamp of last update
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+          description: Timestamp of deletion
+        roles:
+          type: array
+          example:
+            - CLIENT
+            - PROVIDER
+          description: >-
+            The roles property is an array of Roles for the user. Required to
+            create a new account.
+          items:
+            type: string
+            enum:
+              - client
+              - provider
+              - partner
+              - support
+              - admin
+        kycStatus:
+          type: string
+          enum:
+            - not_submitted
+            - submitted
+            - validated
+            - rejected
+        isOnline:
+          type: boolean
+          default: true
+        isActive:
+          type: boolean
+          default: true
+        isOTPVerified:
+          type: boolean
+          default: false
+        profileRef:
+          type: string
+      required:
+        - fullname
+        - email
+        - gender
+        - phoneNumber
+        - locale
+        - address
+        - password
+        - id
+        - updatedAt
+        - createdAt
+        - deletedAt
+        - roles
+        - kycStatus
+        - isOnline
+        - isActive
+        - isOTPVerified
+        - profileRef
+    UpdateProfileDto:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+    UpdateUserDto:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+        roles:
+          type: array
+          example:
+            - client
+            - provider
+          description: >-
+            The roles property is an array of Roles for the user. Required to
+            create a new account.
+          items:
+            type: string
+            enum:
+              - client
+              - provider
+              - partner
+              - support
+              - admin
+    CreateAccountDto:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+        roles:
+          type: array
+          example:
+            - client
+            - provider
+          description: >-
+            The roles property is an array of Roles for the user. Required to
+            create a new account.
+          items:
+            type: string
+            enum:
+              - client
+              - provider
+              - partner
+              - support
+              - admin
+      required:
+        - fullname
+        - email
+        - gender
+        - phoneNumber
+        - locale
+        - address
+        - roles
+    ChatEntity:
+      type: object
+      properties:
+        interlocutor:
+          type: string
+        name:
+          type: string
+        lastMessage:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+      required:
+        - interlocutor
+        - name
+        - lastMessage
+        - updatedAt
+    MessageEntity:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+            - file
+            - text
+            - blot
+            - order
+        content:
+          type: string
+          description: Must be present when content type is text
+        receiver:
+          type: string
+        resource:
+          type: string
+          description: Only present if content type is file
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as message. This will be use to populate
+            the `fileRef` field
+        id:
+          type: string
+        sender:
+          type: string
+        sentAt:
+          format: date-time
+          type: string
+        deliveredAt:
+          format: date-time
+          type: string
+          nullable: true
+        readAt:
+          format: date-time
+          type: string
+          nullable: true
+      required:
+        - contentType
+        - receiver
+        - id
+        - sender
+        - sentAt
+        - deliveredAt
+        - readAt
+    CreateMessageDto:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+            - file
+            - text
+            - blot
+            - order
+        content:
+          type: string
+          description: Must be present when content type is text
+        receiver:
+          type: string
+        resource:
+          type: string
+          description: >-
+            fileRef or blot ID depending on the case. Should be omitted for text
+            messages
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as message. This will be use to populate
+            the `fileRef` field
+      required:
+        - contentType
+        - receiver
+    MessageDetailsDto:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+            - file
+            - text
+            - blot
+            - order
+        content:
+          type: string
+          description: Must be present when content type is text
+        resource:
+          type: string
+          description: Only present if content type is file
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as message. This will be use to populate
+            the `fileRef` field
+        id:
+          type: string
+        sentAt:
+          format: date-time
+          type: string
+        deliveredAt:
+          format: date-time
+          type: string
+          nullable: true
+        readAt:
+          format: date-time
+          type: string
+          nullable: true
+        sender:
+          $ref: '#/components/schemas/UserEntity'
+        receiver:
+          $ref: '#/components/schemas/UserEntity'
+      required:
+        - contentType
+        - id
+        - sentAt
+        - deliveredAt
+        - readAt
+        - sender
+        - receiver
+    UpdateMessageDto:
+      type: object
+      properties:
+        content:
+          type: string
+          description: Must be present when content type is text
+        resource:
+          type: string
+          description: >-
+            fileRef or blot ID depending on the case. Should be omitted for text
+            messages
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as message. This will be use to populate
+            the `fileRef` field
+    PlaceEntity:
+      type: object
+      properties:
+        value:
+          type: string
+        longitude:
+          type: number
+        latitude:
+          type: number
+        id:
+          type: string
+      required:
+        - value
+        - longitude
+        - latitude
+        - id
+    ServiceEntity:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Plomberie et sanitaire
+          description: Name of the service
+        description:
+          type: string
+          example: Nettoyage des canalisations, installation de robinetterie, etc.
+          description: Description of the service
+        category:
+          type: string
+          enum:
+            - school_support
+            - renovation
+            - develivery
+            - relocation
+            - cleaning
+            - health
+            - salon_spa
+            - technician
+            - restauration
+            - information_technologies
+          description: Service category
+        provider:
+          type: string
+          example: 60e1f9f1c3c7b40015f7c4b5
+          description: User ID of the service provider
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as service main image. This will be use to
+            populate the `mainImageRef` field
+        id:
+          type: string
+        isSponsored:
+          type: boolean
+        updatedAt:
+          format: date-time
+          type: string
+          description: Timestamp of last update
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+          description: Timestamp of deletion
+        availability:
+          type: string
+          example: Available from 9 AM to 5 PM
+          description: Availability times for the service
+        mainImageRef:
+          type: string
+        imageRefs:
+          description: >-
+            Should not be provided on update except one wants to completely
+            override the previous images
+          type: array
+          items:
+            type: string
+        place:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PlaceEntity'
+      required:
+        - name
+        - description
+        - category
+        - id
+        - isSponsored
+        - updatedAt
+        - createdAt
+        - deletedAt
+        - mainImageRef
+        - imageRefs
+        - place
+    ProviderEntity:
+      type: object
+      properties:
+        fullname:
+          type: string
+          example: Wonder
+          description: The name is required to create a new account
+        email:
+          type: string
+          example: wonder@gmail.com
+          description: The email is required to create a new account
+        date_of_birth:
+          format: date-time
+          type: string
+          description: Date of birth in ISO8601 format
+        gender:
+          type: string
+          enum:
+            - Male
+            - Female
+        phoneNumber:
+          type: string
+          example: 237 693 xxx xxx
+          description: The phoneNumber is required to create a new account
+        locale:
+          type: string
+          example: FR
+          description: >-
+            The locale is the default language of the user. Required to create a
+            new account
+        address:
+          type: string
+          example: Lobbessou
+          description: The address is required to create a new account
+        password:
+          type: string
+          example: Hublot@##*(373#@
+          description: The name is required to create a new account
+        profile:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as user profile image. This will be use to
+            populate the `profileRef` field
+        id:
+          type: string
+        updatedAt:
+          format: date-time
+          type: string
+          description: Timestamp of last update
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+          description: Timestamp of deletion
+        roles:
+          type: array
+          example:
+            - CLIENT
+            - PROVIDER
+          description: >-
+            The roles property is an array of Roles for the user. Required to
+            create a new account.
+          items:
+            type: string
+            enum:
+              - client
+              - provider
+              - partner
+              - support
+              - admin
+        kycStatus:
+          type: string
+          enum:
+            - not_submitted
+            - submitted
+            - validated
+            - rejected
+        isOnline:
+          type: boolean
+          default: true
+        isActive:
+          type: boolean
+          default: true
+        isOTPVerified:
+          type: boolean
+          default: false
+        profileRef:
+          type: string
+        avgRating:
+          type: number
+          nullable: true
+          description: Provider rating average rating
+        service:
+          description: A random provider service
+          allOf:
+            - $ref: '#/components/schemas/ServiceEntity'
+        isSponsored:
+          type: boolean
+      required:
+        - fullname
+        - email
+        - gender
+        - phoneNumber
+        - locale
+        - address
+        - password
+        - id
+        - updatedAt
+        - createdAt
+        - deletedAt
+        - roles
+        - kycStatus
+        - isOnline
+        - isActive
+        - isOTPVerified
+        - profileRef
+        - avgRating
+        - service
+        - isSponsored
+    CreatePlaceDto:
+      type: object
+      properties:
+        value:
+          type: string
+        longitude:
+          type: number
+        latitude:
+          type: number
+      required:
+        - value
+        - longitude
+        - latitude
+    CreateServiceDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Plomberie et sanitaire
+          description: Name of the service
+        description:
+          type: string
+          example: Nettoyage des canalisations, installation de robinetterie, etc.
+          description: Description of the service
+        category:
+          type: string
+          enum:
+            - school_support
+            - renovation
+            - develivery
+            - relocation
+            - cleaning
+            - health
+            - salon_spa
+            - technician
+            - restauration
+            - information_technologies
+          description: Service category
+        provider:
+          type: string
+          example: 60e1f9f1c3c7b40015f7c4b5
+          description: User ID of the service provider
+        place:
+          description: Address where the service will be provided
+          allOf:
+            - $ref: '#/components/schemas/CreatePlaceDto'
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as service main image. This will be use to
+            populate the `mainImageRef` field
+      required:
+        - name
+        - description
+        - category
+    ServiceDetailsDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Plomberie et sanitaire
+          description: Name of the service
+        description:
+          type: string
+          example: Nettoyage des canalisations, installation de robinetterie, etc.
+          description: Description of the service
+        category:
+          type: string
+          enum:
+            - school_support
+            - renovation
+            - develivery
+            - relocation
+            - cleaning
+            - health
+            - salon_spa
+            - technician
+            - restauration
+            - information_technologies
+          description: Service category
+        file:
+          type: string
+          format: binary
+          description: >-
+            Binary file to be upload as service main image. This will be use to
+            populate the `mainImageRef` field
+        id:
+          type: string
+        isSponsored:
+          type: boolean
+        updatedAt:
+          format: date-time
+          type: string
+          description: Timestamp of last update
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          format: date-time
+          type: string
+          description: Timestamp of deletion
+        availability:
+          type: string
+          example: Available from 9 AM to 5 PM
+          description: Availability times for the service
+        mainImageRef:
+          type: string
+        imageRefs:
+          description: >-
+            Should not be provided on update except one wants to completely
+            override the previous images
+          type: array
+          items:
+            type: string
+        place:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/PlaceEntity'
+        provider:
+          $ref: '#/components/schemas/UserEntity'
+      required:
+        - name
+        - description
+        - category
+        - id
+        - isSponsored
+        - updatedAt
+        - createdAt
+        - deletedAt
+        - mainImageRef
+        - imageRefs
+        - place
+        - provider
+    OfferEntity:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        estimatedDuration:
+          type: number
+          description: Estimated duration for work completion in hours
+        id:
+          type: string
+        service:
+          type: string
+          description: Related service id
+      required:
+        - name
+        - price
+        - estimatedDuration
+        - id
+        - service
+    UpdateServiceDto:
+      type: object
+      properties:
+        name:
+          type: string
+          example: Plomberie et sanitaire
+          description: Name of the service
+        description:
+          type: string
+          example: Nettoyage des canalisations, installation de robinetterie, etc.
+          description: Description of the service
+        mainImageRef:
+          type: string
+        imageRefs:
+          description: >-
+            Should not be provided on update except one wants to completely
+            override the previous images
+          type: array
+          items:
+            type: string
+    OfferDetailsDto:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        estimatedDuration:
+          type: number
+          description: Estimated duration for work completion in hours
+        id:
+          type: string
+        service:
+          $ref: '#/components/schemas/ServiceEntity'
+        provider:
+          $ref: '#/components/schemas/UserEntity'
+      required:
+        - name
+        - price
+        - estimatedDuration
+        - id
+        - service
+        - provider
+    OfferItemEntity:
+      type: object
+      properties:
+        name:
+          type: string
+          examples:
+            - Nombre  de photos
+            - Couleur
+        value:
+          type: string
+          description: >-
+            Value of the item, can be quantitatif, qualitatif or of any kind
+            that well describes the item
+          examples:
+            - 10
+            - Rouge
+            - 25m
+        id:
+          type: string
+      required:
+        - name
+        - value
+        - id
+    CreateOfferItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+          examples:
+            - Nombre  de photos
+            - Couleur
+        value:
+          type: string
+          description: >-
+            Value of the item, can be quantitatif, qualitatif or of any kind
+            that well describes the item
+          examples:
+            - 10
+            - Rouge
+            - 25m
+      required:
+        - name
+        - value
+    CreateOfferDto:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        estimatedDuration:
+          type: number
+          description: Estimated duration for work completion in hours
+        service:
+          type: string
+          description: Related service id
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateOfferItemDto'
+      required:
+        - name
+        - price
+        - estimatedDuration
+        - service
+    UpdateOfferDto:
+      type: object
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+        estimatedDuration:
+          type: number
+          description: Estimated duration for work completion in hours
+    PaymentEntity:
+      type: object
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+        reference:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum:
+            - pay_in
+            - pay_out
+        status:
+          type: string
+          enum:
+            - pending
+            - processing
+            - incomplete
+            - canceled
+            - failed
+            - rejected
+            - abandoned
+            - expired
+            - complete
+            - refunded
+            - partialy-refunded
+            - sent
+        authorization_url:
+          type: string
+          description: >-
+            When returned, redirect the user to the provided link for payment
+            completion
+        customer:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        payer:
+          type: string
+      required:
+        - id
+        - amount
+        - currency
+        - reference
+        - description
+        - type
+        - status
+        - customer
+        - createdAt
+        - payer
+    BlotEntity:
+      type: object
+      properties:
+        price:
+          type: number
+        offer:
+          type: string
+          description: Selected offer ID
+        description:
+          type: string
+        duration:
+          type: number
+        startDate:
+          format: date-time
+          type: string
+        consumer:
+          type: string
+          description: The client that the blot is created for.
+        status:
+          type: string
+          enum:
+            - created
+            - accepted
+            - got_in_touch
+            - started_work
+            - finalized
+            - cancelled
+          default: created
+        id:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        provider:
+          type: string
+        payment:
+          type: string
+          description: Reference payment for this blot
+        payoutRef:
+          type: string
+          description: Reference payout payment for this blot
+      required:
+        - price
+        - description
+        - duration
+        - startDate
+        - consumer
+        - status
+        - id
+        - options
+        - provider
+        - payment
+        - payoutRef
+    CreateBlotNestedItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+          examples:
+            - Nombre  de photos
+            - Couleur
+        value:
+          type: string
+          description: >-
+            Value of the item, can be quantitatif, qualitatif or of any kind
+            that well describes the item
+          examples:
+            - 10
+            - Rouge
+            - 25m
+        id:
+          type: string
+    BlotOptionEntity:
+      type: object
+      properties:
+        quantity:
+          type: number
+        item:
+          $ref: '#/components/schemas/CreateBlotNestedItemDto'
+        id:
+          type: string
+      required:
+        - quantity
+        - item
+        - id
+    BlotDetailsDto:
+      type: object
+      properties:
+        price:
+          type: number
+        description:
+          type: string
+        duration:
+          type: number
+        startDate:
+          format: date-time
+          type: string
+        status:
+          type: string
+          enum:
+            - created
+            - accepted
+            - got_in_touch
+            - started_work
+            - finalized
+            - cancelled
+          default: created
+        id:
+          type: string
+        payment:
+          type: string
+          description: Reference payment for this blot
+        payoutRef:
+          type: string
+          description: Reference payout payment for this blot
+        options:
+          $ref: '#/components/schemas/BlotOptionEntity'
+        offer:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/OfferEntity'
+        consumer:
+          $ref: '#/components/schemas/UserEntity'
+        provider:
+          $ref: '#/components/schemas/UserEntity'
+      required:
+        - price
+        - description
+        - duration
+        - startDate
+        - status
+        - id
+        - payment
+        - payoutRef
+        - options
+        - consumer
+        - provider
+    CreateBlotOptionDto:
+      type: object
+      properties:
+        quantity:
+          type: number
+        item:
+          $ref: '#/components/schemas/CreateBlotNestedItemDto'
+      required:
+        - quantity
+        - item
+    CreateBlotDto:
+      type: object
+      properties:
+        price:
+          type: number
+        offer:
+          type: string
+          description: Selected offer ID
+        description:
+          type: string
+        duration:
+          type: number
+        startDate:
+          format: date-time
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/CreateBlotOptionDto'
+        consumer:
+          type: string
+          description: The client that the blot is created for.
+      required:
+        - price
+        - description
+        - duration
+        - startDate
+        - options
+        - consumer
+    UpdateBlotDto:
+      type: object
+      properties:
+        price:
+          type: number
+        offer:
+          type: string
+          description: Selected offer ID
+        description:
+          type: string
+        duration:
+          type: number
+        startDate:
+          format: date-time
+          type: string
+        consumer:
+          type: string
+          description: The client that the blot is created for.
+    UpdateBlotStatusDto:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+            - created
+            - accepted
+            - got_in_touch
+            - started_work
+            - finalized
+            - cancelled
+          default: created
+      required:
+        - status
+    DirectChargePaymentDto:
+      type: object
+      properties:
+        email:
+          type: string
+          description: Customer email. default to the connected user email
+        description:
+          type: string
+          description: Describe payment reason
+        phoneNumber:
+          type: string
+          description: Customer phone number, paying phone number
+          examples:
+            - '674481721'
+            - '674000000'
+            - '656019261'
+            - '656000000'
+      required:
+        - description
+        - phoneNumber
+    SubscriptionEntity:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - monthly
+            - annual
+        name:
+          type: string
+        price:
+          type: number
+        services:
+          type: number
+        offers:
+          type: number
+        prestations:
+          type: number
+        sponsoredServices:
+          type: number
+        announcements:
+          type: number
+        assistance:
+          type: boolean
+        id:
+          type: string
+        startsAt:
+          format: date-time
+          type: string
+        endsAt:
+          format: date-time
+          type: string
+        subscriptionPlan:
+          type: string
+        subscriber:
+          type: string
+      required:
+        - type
+        - name
+        - price
+        - services
+        - offers
+        - prestations
+        - sponsoredServices
+        - announcements
+        - assistance
+        - id
+        - startsAt
+        - endsAt
+        - subscriptionPlan
+        - subscriber
+    SubscriptionPlanEntity:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - monthly
+            - annual
+        name:
+          type: string
+        price:
+          type: number
+        services:
+          type: number
+        offers:
+          type: number
+        prestations:
+          type: number
+        sponsoredServices:
+          type: number
+        announcements:
+          type: number
+        assistance:
+          type: boolean
+        id:
+          type: string
+      required:
+        - type
+        - name
+        - price
+        - services
+        - offers
+        - prestations
+        - sponsoredServices
+        - announcements
+        - assistance
+        - id
+    CreateSubscriptionPlanDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - monthly
+            - annual
+        name:
+          type: string
+        price:
+          type: number
+        services:
+          type: number
+        offers:
+          type: number
+        prestations:
+          type: number
+        sponsoredServices:
+          type: number
+        announcements:
+          type: number
+        assistance:
+          type: boolean
+      required:
+        - type
+        - name
+        - price
+        - services
+        - offers
+        - prestations
+        - sponsoredServices
+        - announcements
+        - assistance
+    UpdateSubscriptionPlanDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - monthly
+            - annual
+        name:
+          type: string
+        price:
+          type: number
+        services:
+          type: number
+        offers:
+          type: number
+        prestations:
+          type: number
+        sponsoredServices:
+          type: number
+        announcements:
+          type: number
+        assistance:
+          type: boolean
+    AnnouncementEntity:
+      type: object
+      properties:
+        target:
+          description: 'The announcement public target '
+          type: array
+          items:
+            type: string
+        duration:
+          type: number
+          description: Announcement duration in hours
+        startsAt:
+          format: date-time
+          type: string
+          description: Date to start show the annoucement
+        provider:
+          type: string
+          description: >-
+            The field is required when announcement is created by Customer
+            service
+        paymentId:
+          type: string
+          description: ID of the payment intented for announcement you what to create
+        id:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+      required:
+        - target
+        - duration
+        - startsAt
+        - paymentId
+        - id
+        - createdAt
+        - createdBy
+    AnnouncementDetailsDto:
+      type: object
+      properties:
+        target:
+          description: 'The announcement public target '
+          type: array
+          items:
+            type: string
+        duration:
+          type: number
+          description: Announcement duration in hours
+        startsAt:
+          format: date-time
+          type: string
+          description: Date to start show the annoucement
+        paymentId:
+          type: string
+          description: ID of the payment intented for announcement you what to create
+        id:
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          type: string
+        provider:
+          $ref: '#/components/schemas/UserEntity'
+      required:
+        - target
+        - duration
+        - startsAt
+        - paymentId
+        - id
+        - createdAt
+        - createdBy
+        - provider
+    CreateAnnouncementDto:
+      type: object
+      properties:
+        target:
+          description: 'The announcement public target '
+          type: array
+          items:
+            type: string
+        duration:
+          type: number
+          description: Announcement duration in hours
+        startsAt:
+          format: date-time
+          type: string
+          description: Date to start show the annoucement
+        provider:
+          type: string
+          description: >-
+            The field is required when announcement is created by Customer
+            service
+        paymentId:
+          type: string
+          description: ID of the payment intented for announcement you what to create
+      required:
+        - target
+        - duration
+        - startsAt
+        - paymentId

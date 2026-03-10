@@ -1,0 +1,1 @@
+enum LocalLanguage { fr, enUS }

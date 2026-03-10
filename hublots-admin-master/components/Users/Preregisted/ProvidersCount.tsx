@@ -1,0 +1,34 @@
+'use client';
+import { useState, useEffect } from "react";
+
+function ProvidersCount() {
+
+  const [numProviders, setNumProviders] = useState(0);
+
+  useEffect(() => {
+    async function fetchProvidersCount() {
+      const response = await fetch("/api/providers/count");
+      const data = await response.json();
+      const totalProviders = data.totalProviders;
+      setNumProviders(totalProviders);
+    }
+
+    fetchProvidersCount();
+
+  }, []);
+
+  return (
+    <div className="flex flex-col text-center h-64 border b-2 border-gray-4300 shadow-lg mx-3 rounded">
+      <h2 className="text-xl font-Normal text-gray-800 mt-4">
+        Nombres de prestataires actuels
+      </h2>
+      <div className="flex flex-col text-center items-center justify-center mt-10">
+        <h1 className="md:text-7xl font-bold text-yellow-500 items-center justify-center">
+          {numProviders}
+        </h1>
+      </div>
+    </div>
+  );
+}
+
+export default ProvidersCount;
