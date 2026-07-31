@@ -40,7 +40,9 @@ export class OTPService {
     this.httpService.axiosRef.post(
       "/messages",
       this.getTemplateMessageBody(phoneNumber, otp.otp),
-    );
+    ).catch(err => {
+      console.error("Failed to send WhatsApp OTP:", err.response?.data || err.message);
+    });
 
     await otp.save();
   }

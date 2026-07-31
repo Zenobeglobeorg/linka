@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:http/http.dart' as _httpClient;
 import 'package:hublots_prestataire/blocs/auth/auth_form_event.dart';
@@ -11,7 +10,7 @@ import 'package:hublots_prestataire/model/user.model.dart';
 // Pour téléphone physique sur le même Wi‑Fi : utilisez l’IP de votre PC (ex. 192.168.137.2).
 // Pour émulateur Android sur le PC : utilisez http://10.0.2.2:8080/api
 // Pour API en ligne (Heroku/Railway) : remettez l’URL de déploiement.
-const String kApiBaseUrl = 'http://192.168.1.197:8080/api';
+const String kApiBaseUrl = 'http://localhost:8080/api';
 
 class AuthService {
   static const host = kApiBaseUrl;

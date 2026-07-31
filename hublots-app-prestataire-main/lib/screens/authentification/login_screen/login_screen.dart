@@ -177,39 +177,29 @@ class _LoginWidgetState extends State<LoginScreen> {
                           BlocConsumer<AuthBloc, AuthState>(
                             listener: (context, state) {
                               if (state is UsersuccessAuth) {
-                                _loading = false;
-                              }
-                            },
-                            builder: (context, state) {
-                              if (state is AuthLoading) {
-                                _loading = true;
-                              }
-
-                              if (state is UsersuccessAuth) {
-                                _loading = false;
                                 Nav.to(context, const HomeScreen());
                               }
-
                               if (state is AuthError) {
-                                _loading = !_loading;
                                 ToastService.errorMessage(
                                     "Erreur d'authentification vérifier vos informations et réessayer");
                               }
+                            },
+                            builder: (context, state) {
+                              final isLoading = state is AuthLoading;
 
                               return ButtomCustom(
                                   heigth: 48,
-                                  press: () => {
-                                        if (_formKey.currentState!.validate())
-                                          {
-                                            context.read<AuthBloc>().add(
-                                                AuthSignEmailAndPasswordEvent(
-                                                    _emailController.text,
-                                                    _passwordController.text))
-                                          }
-                                      },
+                                  press: () {
+                                    if (_formKey.currentState!.validate() && !isLoading) {
+                                      context.read<AuthBloc>().add(
+                                          AuthSignEmailAndPasswordEvent(
+                                              _emailController.text,
+                                              _passwordController.text));
+                                    }
+                                  },
                                   msg: 'S\'authentifier',
                                   isValided: true,
-                                  loading: _loading);
+                                  loading: isLoading);
                             },
                           ),
                         ],
