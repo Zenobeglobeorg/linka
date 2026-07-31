@@ -1,225 +1,371 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 
-const features = [
+/* ── Données ──────────────────────────────────────────────────── */
+const FEATURES = [
   {
     id: "geoloc",
-    icon: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-        <circle cx="12" cy="10" r="3" />
-      </svg>
-    ),
+    num: "01",
     title: "Recherche géolocalisée",
+    label: "RECHERCHE GÉOLOCALISÉE",
     description:
-      "Trouvez des prestataires disponibles dans votre quartier, triés par distance et temps d'intervention estimé.",
-    accent: "var(--coral)",
-    accentBg: "rgba(255,107,74,0.08)",
-    accentBorder: "rgba(255,107,74,0.18)",
-    tag: "Géolocalisation",
+      "Trouvez des prestataires disponibles dans votre quartier, triés par distance et temps d'intervention estimé. Plus besoin de chercher loin.",
+    img: "/features/geoloc.png",
+    showCta: true,
   },
   {
     id: "profiles",
-    icon: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="m9 12 2 2 4-4" />
-        <path d="M12 3a9 9 0 1 0 0 18A9 9 0 0 0 12 3z" />
-      </svg>
-    ),
+    num: "02",
     title: "Profils vérifiés & notés",
+    label: "PROFILS VÉRIFIÉS & NOTÉS",
     description:
-      "Chaque prestataire passe par un processus de vérification d'identité et de compétence. Les avis sont réels, laissés par de vrais clients.",
-    accent: "var(--teal)",
-    accentBg: "rgba(43,217,192,0.08)",
-    accentBorder: "rgba(43,217,192,0.18)",
-    tag: "Confiance",
+      "Chaque prestataire est vérifié par nos équipes. Les avis sont laissés uniquement par de vrais clients après une prestation complète.",
+    img: "/features/profiles.png",
+    showCta: false,
   },
   {
     id: "payment",
-    icon: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect width="20" height="14" x="2" y="5" rx="2" />
-        <line x1="2" x2="22" y1="10" y2="10" />
-        <path d="M6 15h2M10 15h4" />
-      </svg>
-    ),
-    title: "Paiement sécurisé & échelonné",
+    num: "03",
+    title: "Paiement sécurisé",
+    label: "PAIEMENT SÉCURISÉ",
     description:
-      "Payez un acompte à la réservation, puis le solde uniquement après avoir validé la prestation. Votre argent est protégé à chaque étape.",
-    accent: "var(--gold)",
-    accentBg: "rgba(255,200,87,0.08)",
-    accentBorder: "rgba(255,200,87,0.18)",
-    tag: "Sécurité",
+      "Payez un acompte à la réservation, le solde uniquement après validation. Votre argent est protégé à chaque étape de l'intervention.",
+    img: "/features/payment.png",
+    showCta: false,
   },
   {
     id: "tracking",
-    icon: (
-      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="3 11 22 2 13 21 11 13 3 11" />
-      </svg>
-    ),
+    num: "04",
     title: "Suivi en temps réel",
+    label: "SUIVI EN TEMPS RÉEL",
     description:
-      "Recevez des notifications WhatsApp à chaque étape : confirmation, départ, arrivée et fin de prestation. Vous êtes toujours informé.",
-    accent: "#A78BFA",
-    accentBg: "rgba(167,139,250,0.08)",
-    accentBorder: "rgba(167,139,250,0.18)",
-    tag: "Temps réel",
+      "Suivez l'avancement de votre prestataire en direct : confirmation, départ, arrivée, et fin de mission. Vous n'attendez plus dans le flou.",
+    img: "/features/tracking.png",
+    showCta: false,
+  },
+  {
+    id: "whatsapp",
+    num: "05",
+    title: "Notifications WhatsApp",
+    label: "NOTIFICATIONS WHATSAPP",
+    description:
+      "Recevez chaque mise à jour directement sur WhatsApp, l'app que vous utilisez déjà. Aucune nouvelle application à installer.",
+    img: "/features/whatsapp.png",
+    showCta: false,
   },
 ];
 
-export default function FeaturesGrid() {
-  const sectionRef = useRef<HTMLElement>(null);
+/* ── Panneau image gauche ─────────────────────────────────────── */
+function ImagePanel({ active }: { active: number }) {
+  const [displayed, setDisplayed] = useState(active);
+  const [fading, setFading] = useState(false);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const reveals = entry.target.querySelectorAll(".reveal");
-            reveals.forEach((el, i) => {
-              setTimeout(() => el.classList.add("visible"), i * 100);
-            });
-          }
-        });
-      },
-      { threshold: 0.1 }
-    );
-    if (sectionRef.current) observer.observe(sectionRef.current);
-    return () => observer.disconnect();
+    if (active === displayed) return;
+    setFading(true);
+    const t = setTimeout(() => {
+      setDisplayed(active);
+      setFading(false);
+    }, 220);
+    return () => clearTimeout(t);
+  }, [active, displayed]);
+
+  const feat = FEATURES[displayed];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* Image */}
+      <div
+        style={{
+          borderRadius: "16px",
+          overflow: "hidden",
+          aspectRatio: "3/4",
+          width: "100%",
+          maxWidth: "380px",
+          position: "relative",
+          background: "#f2f2f2",
+          flexShrink: 0,
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={feat.img}
+          alt={feat.label}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            display: "block",
+            opacity: fading ? 0 : 1,
+            transition: "opacity 0.22s ease",
+          }}
+        />
+      </div>
+
+      {/* Label + description */}
+      <div
+        style={{
+          opacity: fading ? 0 : 1,
+          transition: "opacity 0.22s ease",
+        }}
+      >
+        <p
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "10px",
+            fontWeight: 500,
+            color: "#aaa",
+            letterSpacing: "1.5px",
+            textTransform: "uppercase",
+            marginBottom: "10px",
+          }}
+        >
+          {feat.label}
+        </p>
+        <p
+          style={{
+            fontFamily: "var(--font-body)",
+            fontSize: "15px",
+            color: "#555",
+            lineHeight: 1.75,
+            maxWidth: "340px",
+          }}
+        >
+          {feat.description}
+        </p>
+
+        {/* CTA discret — seulement pour le premier élément */}
+        {feat.showCta && (
+          <a
+            href="#waitlist"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              marginTop: "18px",
+              padding: "9px 18px",
+              borderRadius: "99px",
+              background: "#f2f2f2",
+              border: "1px solid #e4e4e4",
+              fontFamily: "var(--font-display)",
+              fontWeight: 600,
+              fontSize: "13px",
+              color: "#333",
+              textDecoration: "none",
+              transition: "background 0.18s, transform 0.15s",
+            }}
+            onMouseEnter={(e) => {
+              const el = e.currentTarget as HTMLElement;
+              el.style.background = "#e8e8e8";
+              el.style.transform = "translateY(-1px)";
+            }}
+            onMouseLeave={(e) => {
+              const el = e.currentTarget as HTMLElement;
+              el.style.background = "#f2f2f2";
+              el.style.transform = "translateY(0)";
+            }}
+          >
+            En savoir plus
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M7 17L17 7M17 7H7M17 7v10" />
+            </svg>
+          </a>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ── Composant principal ──────────────────────────────────────── */
+export default function FeaturesGrid() {
+  const [active, setActive] = useState(0);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const resetTimer = useCallback(() => {
+    if (timerRef.current) clearInterval(timerRef.current);
+    timerRef.current = setInterval(() => {
+      setActive((a) => (a + 1) % FEATURES.length);
+    }, 4000);
   }, []);
+
+  // Auto-cycle
+  useEffect(() => {
+    resetTimer();
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current);
+    };
+  }, [resetTimer]);
+
+  const handleActivate = (i: number) => {
+    setActive(i);
+    resetTimer();
+  };
 
   return (
     <section
-      ref={sectionRef}
-      className="section-pad"
-      style={{ background: "var(--bg-deep)" }}
+      id="features"
+      style={{
+        background: "#ffffff",
+        padding: "100px 0",
+        borderTop: "1px solid #ebebeb",
+      }}
     >
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Header */}
-        <div className="text-center mb-16 reveal">
-          <span
+      <div
+        style={{
+          maxWidth: "1160px",
+          margin: "0 auto",
+          padding: "0 40px",
+        }}
+      >
+        {/* ── En-tête ── */}
+        <div style={{ marginBottom: "64px" }}>
+          <p
             style={{
               fontFamily: "var(--font-mono)",
               fontSize: "11px",
               fontWeight: 500,
-              color: "#A78BFA",
+              color: "#aaa",
               letterSpacing: "2px",
               textTransform: "uppercase",
+              marginBottom: "14px",
             }}
           >
             Fonctionnalités clés
-          </span>
+          </p>
           <h2
             style={{
               fontFamily: "var(--font-display)",
               fontWeight: 800,
-              fontSize: "clamp(32px, 5vw, 52px)",
-              letterSpacing: "-1.5px",
-              color: "var(--text-primary)",
-              marginTop: "12px",
-              lineHeight: 1.1,
+              fontSize: "clamp(32px, 4vw, 52px)",
+              letterSpacing: "-2px",
+              color: "#0a0a0a",
+              lineHeight: 1.05,
+              maxWidth: "560px",
+              margin: 0,
             }}
           >
             Tout ce dont vous avez besoin,{" "}
-            <span
-              style={{
-                background: "linear-gradient(135deg, var(--teal), #7B61FF)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                backgroundClip: "text",
-              }}
-            >
-              au même endroit
-            </span>
+            <span style={{ color: "#FF6B4A" }}>au même endroit.</span>
           </h2>
         </div>
 
-        {/* 2x2 Grid */}
-        <div className="grid sm:grid-cols-2 gap-5">
-          {features.map((feature, i) => (
-            <div
-              key={feature.id}
-              id={`feature-${feature.id}`}
-              className="reveal group"
-              style={{ transitionDelay: `${i * 80}ms` }}
-            >
-              <div
-                className="h-full rounded-2xl p-7 transition-all duration-300 group-hover:-translate-y-1 relative overflow-hidden"
-                style={{
-                  background: "var(--bg-panel)",
-                  border: `1px solid ${feature.accentBorder}`,
-                }}
-              >
-                {/* Subtle background glow */}
-                <div
-                  className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"
-                  style={{
-                    background: `radial-gradient(ellipse at top left, ${feature.accentBg} 0%, transparent 70%)`,
-                  }}
-                />
+        {/* ── Layout 2 colonnes ── */}
+        <div
+          className="features-grid-inner"
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "80px",
+            alignItems: "start",
+          }}
+        >
+          {/* ── Colonne gauche : image + description ── */}
+          <div className="features-image-col">
+            <ImagePanel active={active} />
+          </div>
 
-                <div className="relative z-10">
-                  {/* Tag */}
-                  <span
+          {/* ── Colonne droite : liste verticale ── */}
+          <div
+            style={{
+              display: "flex",
+              flexDirection: "column",
+              paddingTop: "4px",
+            }}
+          >
+            {FEATURES.map((feat, i) => {
+              const isActive = i === active;
+              return (
+                <div key={feat.id}>
+                  <button
+                    id={`feature-btn-${feat.id}`}
+                    aria-pressed={isActive}
+                    onClick={() => handleActivate(i)}
+                    onMouseEnter={() => handleActivate(i)}
                     style={{
-                      display: "inline-flex",
+                      width: "100%",
+                      background: "none",
+                      border: "none",
+                      padding: "28px 0",
+                      cursor: "pointer",
+                      display: "flex",
                       alignItems: "center",
-                      background: feature.accentBg,
-                      color: feature.accent,
-                      borderRadius: "99px",
-                      padding: "3px 11px",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: "10px",
-                      fontWeight: 500,
-                      letterSpacing: "0.5px",
-                      marginBottom: "20px",
+                      justifyContent: "space-between",
+                      gap: "16px",
+                      textAlign: "left",
+                      outline: "none",
+                      transition: "opacity 0.28s ease",
+                      opacity: isActive ? 1 : 0.38,
                     }}
                   >
-                    {feature.tag}
-                  </span>
+                    {/* Titre */}
+                    <span
+                      style={{
+                        fontFamily: "var(--font-display)",
+                        fontWeight: 800,
+                        fontSize: "clamp(26px, 2.8vw, 40px)",
+                        letterSpacing: "-1.5px",
+                        color: "#0a0a0a",
+                        lineHeight: 1.05,
+                        transition: "color 0.28s ease",
+                      }}
+                    >
+                      {feat.title}
+                    </span>
 
-                  {/* Icon */}
-                  <div
-                    className="w-12 h-12 rounded-xl flex items-center justify-center mb-5"
-                    style={{
-                      background: feature.accentBg,
-                      border: `1px solid ${feature.accentBorder}`,
-                      color: feature.accent,
-                    }}
-                  >
-                    {feature.icon}
-                  </div>
+                    {/* Numéro entre accolades */}
+                    <span
+                      style={{
+                        fontFamily: "var(--font-mono)",
+                        fontSize: "13px",
+                        fontWeight: 500,
+                        color: isActive ? "#FF6B4A" : "#bbb",
+                        flexShrink: 0,
+                        transition: "color 0.28s ease",
+                        letterSpacing: "0.5px",
+                      }}
+                    >
+                      {`{${feat.num}}`}
+                    </span>
+                  </button>
 
-                  <h3
-                    style={{
-                      fontFamily: "var(--font-display)",
-                      fontWeight: 700,
-                      fontSize: "20px",
-                      color: "var(--text-primary)",
-                      letterSpacing: "-0.5px",
-                      marginBottom: "10px",
-                    }}
-                  >
-                    {feature.title}
-                  </h3>
-                  <p
-                    style={{
-                      fontFamily: "var(--font-body)",
-                      fontSize: "14px",
-                      color: "var(--text-secondary)",
-                      lineHeight: 1.7,
-                    }}
-                  >
-                    {feature.description}
-                  </p>
+                  {/* Séparateur fin */}
+                  {i < FEATURES.length - 1 && (
+                    <div
+                      style={{
+                        height: "1px",
+                        background: "#ebebeb",
+                        width: "100%",
+                      }}
+                    />
+                  )}
                 </div>
-              </div>
-            </div>
-          ))}
+              );
+            })}
+          </div>
         </div>
       </div>
+
+      {/* ── Responsive ── */}
+      <style>{`
+        @media (max-width: 860px) {
+          .features-grid-inner {
+            grid-template-columns: 1fr !important;
+            gap: 40px !important;
+          }
+          .features-image-col {
+            order: -1;
+          }
+          .features-image-col img {
+            max-width: 100% !important;
+          }
+        }
+        @media (max-width: 860px) {
+          .features-grid-inner > div:first-child img {
+            border-radius: 14px;
+          }
+        }
+      `}</style>
     </section>
   );
 }
